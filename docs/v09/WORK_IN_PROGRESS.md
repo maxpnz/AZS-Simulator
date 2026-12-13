@@ -21,6 +21,7 @@
 | Мобильный интерфейс 390×844: приветствие, переход в резервуары, покупка, подсветка | PASS в Chromium/Playwright | `docs/v09/evidence/tutorial-start-mobile.png`, `tutorial-highlight-mobile.png`; интерактивный прогон 13.12.2026 |
 | Контекстный обзор меню: первое открытие и отсутствие повтора | PASS в Chromium/Playwright | `docs/v09/evidence/context-menu-mobile.png`; повторное открытие без панели |
 | Карточка пустого топливного парка 390×844 | PASS после исправления CSS | `docs/v09/evidence/tank-overflow-before.png`, `tank-overflow-after.png`; AZS-002 |
+| Предупреждение резервуара: 99.99%, 20%, 19.99%, 0% | PASS в SSR рендере UI | `src/ui/TankManagement.status.test.tsx`; чек 102 и задача 649 в 58W |
 | Веб-сборка | PASS | `npm run build`, 13.12.2026 |
 | Android debug APK | PASS: сборка, запуск ещё не проверен | `ANDROID_HOME=/home/dev/.android-sdk npm run android:apk:debug`; Gradle `BUILD SUCCESSFUL` |
 | Исходный тест трафика seed 1, 10 ТРК, 1000 шагов | PASS после частичного исправления | `src/game/simulation/v082.traffic.test.ts` |
@@ -44,7 +45,7 @@
 | 759 | todo | doing | Исходный затор воспроизведён и локально исправлен; длинные прогоны FAIL |
 | 652 | todo | todo | Баланс восьми поставщиков не оценён, произвольных изменений нет |
 | 650 | todo | todo | Продажа резервуара и обновление сцены требуют UI-проверки |
-| 649 | todo | todo | Порог `<20` найден в UI, граничный тест не завершён |
+| 649 | todo | done | SSR рендер `TankManagement`: 99.99%, 20%, 19.99%, 0% — PASS; чек 102 в 58W |
 | 648 | todo | todo | Износ ТРК требует проверки баланса |
 | 647 | todo | todo | Отложенные действия ТРК требуют повторной проверки |
 | 763 | done | done | Релиз 0.8.2 не пересматривался; выпуск 0.9 отдельной задачей 1019 |
