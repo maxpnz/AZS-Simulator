@@ -120,6 +120,11 @@ button:focus-visible{outline:2px solid #8cb8ff;outline-offset:2px}
 .screen-content.object-panel>select{display:block;width:min(900px,100%);min-height:44px;margin:10px auto}
 /* 0.4: fixed dialog shell, scrollable content, and mobile safe areas. */
 .full-screen{height:100dvh;max-width:100vw;overflow:hidden;box-sizing:border-box}
+.tutorial-panel{position:fixed;right:12px;bottom:12px;z-index:65;display:flex;gap:12px;width:min(410px,calc(100vw - 24px));max-height:42dvh;overflow:auto;padding:14px;border:1px solid #6abf9a;border-radius:16px;background:#082326f5;color:#effff9;box-shadow:0 12px 40px #000b;font-size:14px}
+.tutorial-mentor{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#204c45;object-fit:cover;object-position:center 25%}
+.tutorial-copy{min-width:0}.tutorial-copy small{display:block;color:#9be0bf}.tutorial-copy strong{display:block;margin:4px 0;font-size:17px}.tutorial-copy p{margin:5px 0;line-height:1.35}.tutorial-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tutorial-actions button{padding:7px 9px;border:1px solid #75cba6;border-radius:8px;background:#16443a;color:white;font:inherit;cursor:pointer}.tutorial-actions button:hover{background:#23644e}
+.tutorial-highlight{position:relative;outline:3px solid #d6ff72!important;outline-offset:3px;box-shadow:0 0 16px #bafa51a0!important;z-index:1}.tutorial-highlight::after{content:'↖';position:absolute;right:-4px;bottom:calc(100% + 6px);color:#e5ff83;font-size:23px;text-shadow:0 1px 5px #000;pointer-events:none}
+@media(max-width:600px){.tutorial-panel{right:6px;bottom:6px;width:calc(100vw - 12px);max-height:32dvh;padding:9px;font-size:12px}.tutorial-mentor{flex-basis:30px;width:30px;height:30px;font-size:19px}.tutorial-copy strong{font-size:14px}.tutorial-actions button{padding:5px 7px}}
 .full-screen *{box-sizing:border-box}
 .screen-header{position:relative;top:auto;min-width:0;padding-top:max(10px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 .screen-header>div{min-width:0;overflow-wrap:anywhere}
@@ -258,6 +263,7 @@ button:focus-visible{outline:2px solid #8cb8ff;outline-offset:2px}
 .tank-empty h3{margin:6px 0!important;font-size:26px;color:#fff0d5}
 .tank-empty p{max-width:500px;margin:0 0 15px;color:#c6d8d4}
 .tank-empty .panel-action{width:auto;padding:0 18px}
+@media(max-width:600px){.tank-empty{flex-direction:column;gap:8px;min-height:0;margin:12px auto;padding:16px;text-align:center}.tank-empty img{width:85px;height:85px}.tank-empty h3{font-size:20px}.tank-empty p{max-width:100%;font-size:12px}.tank-empty .panel-action{max-width:100%;min-height:38px;white-space:normal}}
 @media(max-height:500px){.tank-empty{min-height:160px;margin:10px auto;padding:15px}.tank-empty img{width:110px;height:110px}.tank-empty h3{font-size:20px}}
 
 .game-brand{min-width:165px}.game-brand>span{font-size:17px;font-weight:900;white-space:nowrap}.brand-logo{width:40px;height:40px;object-fit:contain}.brand-version{margin-left:0}.venue-products small{color:#bed3d1;font-size:11px}@media(max-width:1050px){.game-brand{min-width:58px}.game-brand>span{display:none}.brand-logo{width:36px;height:36px}}

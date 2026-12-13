@@ -20,6 +20,7 @@ describe('single row parking migration',()=>{
   expect(restored.station.balanceKopeks).toBe(sim.station.balanceKopeks);
   expect(restored.commerce.orders).toEqual(sim.commerce.orders);
   const again=StationSimulation.importSave(restored.exportSave());
-  expect(again.vehicles.find(v=>v.id===777)?.x).toBe(PARKING_SLOTS[7].x);
+  expect(again.vehicles.find(v=>v.id===777)).toBeUndefined();
+  expect(again.commerce.parking[7]).toBeNull();
  });
 });

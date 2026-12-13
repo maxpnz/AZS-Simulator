@@ -80,6 +80,8 @@ describe('v0.7.5', () => {
     busyShop.serving = -999;
     busyShop.serviceRemaining = 100_000;
     let test = StationSimulation.importSave(save);
+    test.commerce.venues.shop.serving = -999;
+    test.commerce.venues.shop.serviceRemaining = 100_000;
     const entry = ROAD_NODES.find(node => node.id === 'parking_entry')!;
     for (const [slot, bay] of PARKING_SLOTS.entries()) {
       const vehicle = {
@@ -120,6 +122,8 @@ describe('v0.7.5', () => {
     expect(footprintBlocked(truck, truck.x, truck.y, truck.angle, test.vehicles)).toBe(false);
 
     test = StationSimulation.importSave(test.exportSave());
+    test.commerce.venues.shop.serving = -999;
+    test.commerce.venues.shop.serviceRemaining = 100_000;
     test.commerce.customers[1003].patience = 0;
     test.commerce.customers[2000].patience = 0;
     for (let i = 0; i < 100 && (test.commerce.parking[3] !== null || test.commerce.truckParking !== undefined); i++) test.step(30);

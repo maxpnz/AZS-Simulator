@@ -190,4 +190,13 @@ export interface GameState {
   financeEvents?: FinanceEvent[];
   technical?: import('./technical').TechnicalState;
   commerce?:import('./commerce').CommerceState;
+  tutorial?:TutorialProgress;
+}
+
+export interface TutorialProgress {
+  startStep:number;
+  disabled:boolean;
+  seenSections:string[];
+  priceSet:boolean;
+  fuel?:FuelId;
 }

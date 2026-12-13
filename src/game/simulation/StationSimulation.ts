@@ -13,7 +13,7 @@ import { advanceMarket, createMarket, marketOffer, nefteoptDiscount, NEFTEOPT, s
 import { advanceCompetition, competitionVisitFactor, createCompetition, enforceCompetitorPriceFloor, marketAverage } from '../domain/competitors';
 import type { CompetitionState } from '../domain/competitors';
 import type { MarketState } from '../domain/market';
-import type { ConstructionJob, DeliveryTrip, ExpenseTotals, FinanceEvent, FinanceKind, FuelId, GameState, Pump, Sale, StationState, TrafficStats, Vehicle } from '../domain/types';
+import type { ConstructionJob, DeliveryTrip, ExpenseTotals, FinanceEvent, FinanceKind, FuelId, GameState, Pump, Sale, StationState, TrafficStats, TutorialProgress, Vehicle } from '../domain/types';
 import { INITIAL_GAME_SECONDS } from './time';
 import { condition, contractorPose, CONTRACTORS, createTechnicalState, estimateRepair, proportionalDraw, resaleKopeks, SERVICE_ENTRANCE, wearPump, wearTank } from '../domain/technical';
 import type { AutomationMode, EquipmentKind, RepairTask, TechnicalState } from '../domain/technical';
@@ -89,6 +89,7 @@ export class StationSimulation {
   readonly expenses: ExpenseTotals={...EMPTY_EXPENSES,stockValueKopeks:{...EMPTY_EXPENSES.stockValueKopeks}};
   readonly technical: TechnicalState;
   readonly commerce:CommerceState=createCommerce();
+  tutorial:TutorialProgress|undefined;
   private nextJobId=1;
   private nextDeliveryId=1;
   market:MarketState=createMarket(INITIAL_GAME_SECONDS);
@@ -166,7 +167,52 @@ export class StationSimulation {
     this.hourlyExpenseHour=hour;
     for(const event of this.financeEvents)if(['lighting','pumpElectricity','tankMaintenance','pumping'].includes(event.kind)&&event.gameSeconds===hour*3600)this.hourlyExpenseEvents.set(`${event.kind}:${hour}`,event);
   }
+  startTutorial():void {
+    this.tutorial={startStep:0,disabled:false,seenSections:[],priceSet:false};
+  }
+  continueTutorial():void {
+    if(this.tutorial&&!this.tutorial.disabled&&this.tutorial.startStep===0)this.tutorial.startStep=1;
+    this.syncTutorial();
+  }
+  skipTutorialSection():void {
+    if(this.tutorial){this.tutorial.startStep=9;this.tutorial.seenSections=[...new Set([...this.tutorial.seenSections,'start'])];}
+  }
+  setTutorialEnabled(enabled:boolean):void {
+    if(!this.tutorial)this.startTutorial();
+    if(enabled&&this.tutorial!.disabled)this.tutorial!.seenSections=[];
+    this.tutorial!.disabled=!enabled;
+    if(enabled)this.syncTutorial();
+  }
+  markTutorialSection(section:string):void {
+    if(this.tutorial&&!this.tutorial.seenSections.includes(section))this.tutorial.seenSections.push(section);
+  }
+  private syncTutorial():void {
+    const progress=this.tutorial;
+    if(!progress||progress.disabled||progress.startStep>=9)return;
+    for(let i=0;i<9;i++){
+      if(progress.startStep===0)return;
+      const fuel=progress.fuel??this.station.tanks[0]?.fuel??'ai92';
+      if(progress.startStep===1){
+        const tank=this.station.tanks[0];if(!tank)return;
+        progress.fuel=tank.fuel;progress.startStep++;continue;
+      }
+      if(progress.startStep===2){if(!this.station.pumps.length)return;progress.startStep++;continue;}
+      if(progress.startStep===3){
+        if(!this.station.pumps.some(p=>p.status==='ready'&&p.fuels.includes(fuel)))return;
+        progress.startStep++;continue;
+      }
+      if(progress.startStep===4){
+        if(!this.deliveries.some(d=>(d.cargo[fuel]??0)>0)&&!this.financeEvents.some(e=>e.kind==='purchase'&&e.fuel===fuel))return;
+        progress.startStep++;continue;
+      }
+      if(progress.startStep===5){if(!progress.priceSet)return;progress.startStep++;continue;}
+      if(progress.startStep===6){if(this.station.fuels[fuel].stockMl<=0)return;progress.startStep++;continue;}
+      if(progress.startStep===7){if(!this.vehicles.some(v=>v.status==='fueling')&&this.stats.revenueKopeks<=0)return;progress.startStep++;continue;}
+      if(progress.startStep===8){if(this.stats.revenueKopeks<=0)return;progress.startStep=9;progress.seenSections.push('start');return;}
+    }
+  }
   snapshot(): GameState {
+    this.syncTutorial();
     return {
       gameSeconds:this.gameSeconds,
       station:{balanceKopeks:this.station.balanceKopeks,name:normalizeStationName(this.station.name),
@@ -184,6 +230,7 @@ export class StationSimulation {
       // Append-only ledger: sharing it avoids cloning years of history for each visual frame.
       financeEvents:this.financeEvents,
       commerce:structuredClone(this.commerce),
+      ...(this.tutorial?{tutorial:{...this.tutorial,seenSections:[...this.tutorial.seenSections]}}:{}),
       technical:{...this.technical,technicians:this.technical.technicians.map(t=>({...t})),tasks:this.technical.tasks.map(t=>({...t})),history:this.technical.history.map(h=>({...h})),cooldown:{...this.technical.cooldown},departing:this.technical.departing.map(d=>({...d}))},
     };
   }
@@ -201,14 +248,15 @@ export class StationSimulation {
     const save=raw as {version?:string;parkingLayout?:string;state?:GameState;rngState?:number;nextVehicleId?:number;nextSpawnSeconds?:number;nextJobId?:number;nextDeliveryId?:number};
     const state=(save.state??raw) as GameState;
     if(!state.station||!Number.isFinite(state.station.balanceKopeks)||!Number.isFinite(state.gameSeconds)||!Array.isArray(state.vehicles)||!Array.isArray(state.queueIds)||!state.station.fuels||!Array.isArray(state.station.tanks)||!Array.isArray(state.station.pumps))throw new Error('Invalid save state');
-    const station=['0.2.8','0.3.0','0.3.1','0.3.2','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.1','0.8.2',version].includes(save.version??'')?cloneInitialStation():cloneLegacyStation();
+    const station=['0.2.8','0.3.0','0.3.1','0.3.2','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.1','0.8.2','0.8.4',version].includes(save.version??'')?cloneInitialStation():cloneLegacyStation();
     station.name=normalizeStationName(state.station.name);
     if(Number.isFinite(state.station.balanceKopeks))station.balanceKopeks=state.station.balanceKopeks;
     for(const id of FUEL_IDS)if(state.station.fuels?.[id])station.fuels[id]={...station.fuels[id],...state.station.fuels[id]};
     station.tanks=(state.station.tanks??station.tanks).map(t=>({...t,status:t.status??'active',condition:condition(t)}));
-    station.pumps=(state.station.pumps??station.pumps).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<PUMP_SLOTS.length).map(p=>({...p,fuels:[...p.fuels],status:p.status??'ready',flowMultiplier:p.flowMultiplier??1,enabled:p.enabled??true,condition:condition(p),...(!['0.8.1','0.8.2',version].includes(save.version??'')&&condition(p)<100?{pumpedMlSinceRepair:Math.round((100-condition(p))*600_000)}:{})}));
+    station.pumps=(state.station.pumps??station.pumps).filter(p=>Number.isInteger(p.slot)&&p.slot>=0&&p.slot<PUMP_SLOTS.length).map(p=>({...p,fuels:[...p.fuels],status:p.status??'ready',flowMultiplier:p.flowMultiplier??1,enabled:p.enabled??true,condition:condition(p),...(!['0.8.1','0.8.2','0.8.4',version].includes(save.version??'')&&condition(p)<100?{pumpedMlSinceRepair:Math.round((100-condition(p))*600_000)}:{})}));
     station.jobs=(state.station.jobs??[]).map(j=>({...j,fuels:j.fuels?[...j.fuels]:undefined}));
     const sim=new StationSimulation(TRAFFIC_CONFIG.seed,station);
+    sim.tutorial=state.tutorial?{...state.tutorial,seenSections:[...state.tutorial.seenSections]}:undefined;
     sim.gameSeconds=state.gameSeconds;
     if(state.commerce){const c=state.commerce;if(!c.stock||!c.venues||!Array.isArray(c.orders)||!Array.isArray(c.parking)||Object.values(c.stock).some(stock=>!stock||!Number.isFinite(stock.quantity)||stock.quantity<0||!Number.isFinite(stock.valueKopeks)||stock.valueKopeks<0))throw new Error('Invalid commerce save');Object.assign(sim.commerce,c);sim.commerce.stock={...createCommerce().stock,...c.stock};sim.commerce.prices={...createCommerce().prices,...c.prices};sim.commerce.venues={shop:{...createCommerce().venues.shop,...c.venues?.shop,queue:[...(c.venues?.shop?.queue??[])]},cafe:{...createCommerce().venues.cafe,...c.venues?.cafe,queue:[...(c.venues?.cafe?.queue??[])]}};sim.commerce.parking=[...createCommerce().parking];sim.commerce.customers={...(c.customers??{})};}
     Object.assign(sim.technical,createTechnicalState(state.gameSeconds),state.technical??{});
@@ -230,13 +278,13 @@ export class StationSimulation {
       if(v.status==='fueling'){
         copy.servicePhase=v.deliveredMl>0||v.servicePhase==='dispensing'?'dispensing':'preparing';
         copy.phaseRemainingSeconds=copy.servicePhase==='preparing'?Math.min(20,Math.max(0,v.phaseRemainingSeconds??20)):0;
-      }else if(!['0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.1','0.8.2',version].includes(save.version??'')){delete copy.servicePhase;delete copy.phaseRemainingSeconds;}
+      }else if(!['0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.1','0.8.2','0.8.4',version].includes(save.version??'')){delete copy.servicePhase;delete copy.phaseRemainingSeconds;}
       return copy;
     }));
     if(state.stats?.departed===undefined)sim.stats.departed=Math.max(0,sim.stats.visited-sim.vehicles.filter(v=>v.status!=='road').length);
     // Old two-row saves keep all ten reservations and current orders. Active
     // customers are moved to their new bay once, before traffic resumes.
-    const migrateParking=save.parkingLayout!=='single-fence'||!['0.8.2',version].includes(save.version??'');
+    const migrateParking=save.parkingLayout!=='single-fence'||!['0.8.2','0.8.4',version].includes(save.version??'');
     for(const [oldSlot,id] of (state.commerce?.parking??[]).entries()){
       if(id===null||sim.commerce.parking.includes(id))continue;
       const vehicle=sim.vehicles.find(v=>v.id===id);if(!vehicle)continue;
@@ -308,7 +356,7 @@ export class StationSimulation {
         if(active.reduce((sum,x)=>sum+Math.max(0,x.reservedMl-x.deliveredMl),0)<=stock)break;
       }
     }
-    if(!['0.2.7','0.2.8','0.3.0','0.3.1','0.3.2','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.2',version].includes(save.version??''))for(const v of sim.vehicles){
+    if(!['0.2.7','0.2.8','0.3.0','0.3.1','0.3.2','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.2','0.8.4',version].includes(save.version??''))for(const v of sim.vehicles){
       const pump=v.pumpId&&sim.station.pumps.find(p=>p.id===v.pumpId);
       if(v.status==='fueling'||v.status==='finishing'){
         if(pump){const point=PUMP_SLOTS[pump.slot];v.x=point.stopX;v.y=point.stopY;v.angle=Math.PI;}
@@ -333,7 +381,7 @@ export class StationSimulation {
         v.routeIndex=0;
       }
     }
-    if(!['0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.2',version].includes(save.version??'')){
+    if(!['0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.2','0.8.4',version].includes(save.version??'')){
       // The old shared queue had no dispenser assignment. Move each waiting
       // customer to a marked bay and repair vehicles trapped at the entrance.
       const redirected=new Set<number>();
@@ -357,8 +405,29 @@ export class StationSimulation {
         else {v.pumpId=undefined;v.x=320;v.y=650;v.angle=Math.PI;v.route=['exit','exit_merge','west_lane_1_west'];v.routeIndex=0;v.status='leaving';sim.stats.leftQueue++;}
       }
     }
+    // Road traffic and unserved queues are transient. Restoring their exact
+    // positions can recreate overlapping reservations and deadlocks, while a
+    // customer already being served must retain its paid fuel and progress.
+    if(save.version===version||save.version==='0.8.4'){
+    const serving=sim.vehicles.filter(v=>
+      v.status==='fueling'||v.status==='finishing'||
+      (v.status==='parked'&&!!sim.commerce.customers[v.id]));
+    const servingIds=new Set(serving.map(v=>v.id));
+    sim.vehicles.splice(0,sim.vehicles.length,...serving);
+    sim.queueIds.length=0;
+    for(let slot=0;slot<sim.commerce.parking.length;slot++)
+      if(!servingIds.has(sim.commerce.parking[slot]??-1))sim.commerce.parking[slot]=null;
+    if(!servingIds.has(sim.commerce.truckParking??-1))sim.commerce.truckParking=undefined;
+    for(const id of Object.keys(sim.commerce.customers))
+      if(!servingIds.has(Number(id)))delete sim.commerce.customers[Number(id)];
+    for(const venue of ['shop','cafe'] as Venue[]){
+      const state=sim.commerce.venues[venue];
+      state.queue=state.queue.filter(id=>servingIds.has(id));
+      if(state.serving!==undefined&&!servingIds.has(state.serving))state.serving=undefined;
+    }
+    }
     if(Number.isInteger(save.rngState))sim.rng.setState(save.rngState!);
-    sim.nextVehicleId=save.nextVehicleId??Math.max(0,...sim.vehicles.map(v=>v.id))+1;
+    sim.nextVehicleId=save.nextVehicleId??Math.max(0,...state.vehicles.map(v=>v.id))+1;
     sim.nextSpawnSeconds=save.nextSpawnSeconds??sim.gameSeconds+TRAFFIC_CONFIG.spawnSlotSeconds;
     sim.nextJobId=save.nextJobId??station.jobs.length+1;
     sim.nextDeliveryId=save.nextDeliveryId??sim.deliveries.length+1;
@@ -367,6 +436,7 @@ export class StationSimulation {
   setRetailPrice(fuel:FuelId,kopeks:number):boolean {
     if(!Number.isInteger(kopeks)||kopeks<100||kopeks>99900) return false;
     this.station.fuels[fuel].retailKopeks=kopeks;
+    if(this.tutorial&&fuel===(this.tutorial.fuel??'ai92'))this.tutorial.priceSet=true;
     return true;
   }
   setStationName(value:string):boolean { this.station.name=normalizeStationName(value); return true; }
@@ -919,7 +989,7 @@ export class StationSimulation {
           ?blockers.filter(other=>!(other.status==='leaving'&&other.route[other.routeIndex]==='exit_lane'&&
             other.x>vehicle.x&&other.x<vehicle.x+120&&other.y<=665))
           :blockers;
-      remaining=moveToward(vehicle,node,remaining,movingBlockers,vehicle.status==='leaving'&&(id.startsWith('parking_access_')),id.includes('parking'));
+      remaining=moveToward(vehicle,node,remaining,movingBlockers,vehicle.status==='leaving'&&(id.startsWith('parking_access_')),id.includes('parking')||/^pump_\d+_merge$/.test(id));
       const stopTolerance=vehicle.category==='truck'&&/^pump_\d+$/.test(id)?38:3;
       if(Math.hypot(vehicle.x-node.x,vehicle.y-node.y)<stopTolerance) {
         if(viaApron)continue;

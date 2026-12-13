@@ -9,8 +9,8 @@ import menuStationArt from '../assets/menu-station-v072.webp';
 import commerceArt from '../assets/commerce-interior-v072.webp';
 import workshopArt from '../assets/workshop-v072.webp';
 import priceSignArt from '../assets/v025/price-sign.webp';
-interface Props { onClose:()=>void; onSection:(name:string)=>void; onReset:()=>void; settings?:boolean; onBack?:()=>void; stationName?:string; onStationName?:(value:string)=>void;onCameraReset?:()=>void;onSaveSlot?:(slot:number)=>boolean;onLoadSlot?:(slot:number)=>boolean;getSlot?:(slot:number)=>SlotMetadata|null;onExit?:()=>void }
-export function GameMenu({onClose,onSection,onReset,settings=false,onBack,stationName='АЗС',onStationName,onCameraReset,onSaveSlot,onLoadSlot,getSlot,onExit}:Props){
+interface Props { onClose:()=>void; onSection:(name:string)=>void; onReset:()=>void; settings?:boolean; onBack?:()=>void; stationName?:string; onStationName?:(value:string)=>void;onCameraReset?:()=>void;onSaveSlot?:(slot:number)=>boolean;onLoadSlot?:(slot:number)=>boolean;getSlot?:(slot:number)=>SlotMetadata|null;onExit?:()=>void;tutorialEnabled?:boolean;onTutorialEnabled?:(enabled:boolean)=>void }
+export function GameMenu({onClose,onSection,onReset,settings=false,onBack,stationName='АЗС',onStationName,onCameraReset,onSaveSlot,onLoadSlot,getSlot,onExit,tutorialEnabled,onTutorialEnabled}:Props){
   const [,refreshSlots]=useState(0);
   const [confirmReset,setConfirmReset]=useState(false);
   const [draftName,setDraftName]=useState(stationName);
@@ -23,6 +23,7 @@ export function GameMenu({onClose,onSection,onReset,settings=false,onBack,statio
           <button type="submit">Сохранить название</button>
         </form></div>
       <div className="settings-card"><h3>Управление камерой</h3><p>Сдвигайте сцену одним пальцем или мышью. Масштабируйте двумя пальцами или колесом мыши.</p><button type="button" className="panel-action" onClick={onCameraReset}>Сброс камеры</button></div>
+      <div className="settings-card"><h3>Обучение</h3><p>Наставник проведёт по первым действиям и объяснит разделы при открытии.</p><button type="button" className="panel-action" onClick={()=>onTutorialEnabled?.(!tutorialEnabled)}>{tutorialEnabled?'Отключить обучение':'Включить обучение'}</button></div>
       <div className="settings-card"><h3>Версия</h3><p>v{currentVersion}</p></div>
       <div className="settings-card"><h3>Прогресс</h3><div className="slot-grid">{[1,2,3].map(slot=>{
         const metadata=getSlot?.(slot);

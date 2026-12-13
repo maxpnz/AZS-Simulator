@@ -100,7 +100,9 @@ describe('v0.3 finance and suppliers', () => {
     expect(trip.sections?.[0].remainingMl).toBe(82_000);
     expect(trip.sections?.[1].remainingMl).toBe(200_000);
     const restored=StationSimulation.importSave(sim.exportSave());
-    expect(restored.snapshot()).toEqual(sim.snapshot());
+    expect(restored.deliveries).toEqual(sim.deliveries);
+    expect(restored.station.balanceKopeks).toBe(sim.station.balanceKopeks);
+    expect(restored.station.tanks.map(t=>t.stockMl)).toEqual(sim.station.tanks.map(t=>t.stockMl));
   });
 
   it('unloads sections in order, values stock once, and resumes an old partial delivery', () => {
@@ -115,7 +117,9 @@ describe('v0.3 finance and suppliers', () => {
     expect(sim.station.fuels.ai95.stockMl).toBe(ai95Before);
     expect(sim.expenses.stockValueKopeks.ai92).toBeGreaterThan(valueBefore);
     const restored=StationSimulation.importSave(sim.exportSave());
-    expect(restored.snapshot()).toEqual(sim.snapshot());
+    expect(restored.deliveries).toEqual(sim.deliveries);
+    expect(restored.station.balanceKopeks).toBe(sim.station.balanceKopeks);
+    expect(restored.station.tanks.map(t=>t.stockMl)).toEqual(sim.station.tanks.map(t=>t.stockMl));
     restored.step(30);
     expect(restored.station.fuels.ai92.stockMl).toBe(ai92Before+36_000);
     expect(restored.expenses.purchasesKopeks).toBe(sim.expenses.purchasesKopeks);

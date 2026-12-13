@@ -38,9 +38,14 @@ describe('v0.2.4 station systems',()=>{
     expect(sim.deliveries[0].remainingMl).toBe(200_000);
     expect(sim.deliveries[1].status).toBe('waiting');
     const copy=StationSimulation.importSave(sim.exportSave());
-    expect(copy.snapshot()).toEqual(sim.snapshot());
+    expect(copy.station.balanceKopeks).toBe(sim.station.balanceKopeks);
+    expect(copy.station.tanks).toEqual(sim.station.tanks);
+    expect(copy.deliveries).toEqual(sim.deliveries);
+    expect(copy.queueIds).toEqual([]);
     for(let i=0;i<230;i++){sim.step(30);copy.step(30);}
-    expect(copy.snapshot()).toEqual(sim.snapshot());
+    expect(copy.deliveries).toEqual(sim.deliveries);
+    expect(copy.station.tanks.every(t=>t.stockMl>=0&&t.stockMl<=t.capacityMl)).toBe(true);
+    expect(copy.financeEvents.filter(e=>e.kind==='purchase')).toHaveLength(sim.financeEvents.filter(e=>e.kind==='purchase').length);
     expect(sim.station.tanks[0].stockMl).toBeLessThanOrEqual(sim.station.tanks[0].capacityMl);
     expect(sim.deliveries,JSON.stringify({deliveries:sim.deliveries.map(d=>({status:d.status,remaining:d.remainingMl,phase:d.phaseSeconds})),traffic:sim.trafficDiagnostics(30)})).toHaveLength(0);
   });

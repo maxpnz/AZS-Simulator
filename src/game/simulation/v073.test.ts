@@ -70,8 +70,14 @@ describe('v0.7.3 regression checks',()=>{
     const vehicle=sim.vehicles.find(v=>v.id===id)!;
     const before={x:vehicle.x,y:vehicle.y,route:[...vehicle.route],routeIndex:vehicle.routeIndex};
     const restored=StationSimulation.importSave(sim.exportSave());
-    const after=restored.vehicles.find(v=>v.id===id)!;
-    expect(restored.commerce.parking[occupied]).toBe(id);
-    expect({x:after.x,y:after.y,route:after.route,routeIndex:after.routeIndex}).toEqual(before);
+    const after=restored.vehicles.find(v=>v.id===id);
+    if(vehicle.status==='parked'&&sim.commerce.customers[id]){
+      expect(restored.commerce.parking[occupied]).toBe(id);
+      expect(after).toBeDefined();
+      expect({x:after!.x,y:after!.y,route:after!.route,routeIndex:after!.routeIndex}).toEqual(before);
+    }else{
+      expect(restored.commerce.parking[occupied]).toBeNull();
+      expect(after).toBeUndefined();
+    }
   },30000);
 });

@@ -14,9 +14,7 @@ describe('v0.8.2 pump dispatch',()=>{
   expect(restored.station.pumps[0].condition).toBe(72);
   expect(restored.station.pumps[0].pumpedMlSinceRepair).toBe(123_456);
  });
- // Known v0.8.2 limitation accepted for release: dense traffic can stall at
- // crossing routes. Keep this reproduction available for the next version.
- it.skip('keeps a full ten-pump station moving without prolonged approach stalls',()=>{
+ it('keeps a full ten-pump station moving without prolonged approach stalls',()=>{
   const station=cloneLegacyStation();
   for(let slot=2;slot<10;slot++)station.pumps.push({id:`pump-${slot+1}`,slot,fuels:['ai92','ai95'],status:'ready',flowMultiplier:1,enabled:true});
   for(const tank of station.tanks){
@@ -29,6 +27,19 @@ describe('v0.8.2 pump dispatch',()=>{
    expect(sim.trafficDiagnostics(1000),`step ${step}, game second ${sim.gameSeconds}`).toEqual([]);
   }
  });
+ it.each([1,7,12345])('avoids prolonged stalls in dense traffic with seed %s',seed=>{
+  const station=cloneLegacyStation();
+  for(let slot=2;slot<10;slot++)station.pumps.push({id:`pump-${slot+1}`,slot,fuels:['ai92','ai95'],status:'ready',flowMultiplier:1,enabled:true});
+  for(const tank of station.tanks){
+   tank.capacityMl=1_000_000_000;tank.stockMl=1_000_000_000;
+   station.fuels[tank.fuel].capacityMl=1_000_000_000;station.fuels[tank.fuel].stockMl=1_000_000_000;
+  }
+  const sim=new StationSimulation(seed,station);
+  for(let step=0;step<6000;step++){
+   sim.step(30);
+   expect(sim.trafficDiagnostics(1200),`seed ${seed}, step ${step}`).toEqual([]);
+  }
+ },30000);
  it('lets an exiting car enter the bend while through traffic ahead clears the merge',()=>{
   const sim=new StationSimulation(1,cloneLegacyStation());
   const exiting=createVehicle(100,sim.gameSeconds,new RandomSource(100));

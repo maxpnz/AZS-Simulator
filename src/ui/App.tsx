@@ -19,6 +19,7 @@ import { StationCanvas } from './scene/StationCanvas';
 import type { ObjectId } from './scene/createStationScene';
 import { useUiStore } from './store';
 import { InteractionGate } from './interactionGate';
+import { TutorialPanel, TUTORIAL_SECTIONS } from './TutorialPanel';
 const engine=new GameEngine();
 const interactionGate=new InteractionGate();
 useUiStore.setState({speed:engine.getSpeed()});
@@ -81,7 +82,41 @@ export function App() {
     toast('Новая игра начата.','success');
   };
   useLayoutEffect(()=>{interactionGate.transition();},[screen]);
-  useEffect(()=>{useUiStore.getState().setInterfacePause(screen!==null);engine.setControls(manualPause||backgroundPause||useUiStore.getState().interfacePause,speed);},[manualPause,backgroundPause,interfacePause,screen,speed]);
+  const tutorial=gameState.tutorial;
+  const tutorialActive=!!tutorial&&!tutorial.disabled&&tutorial.startStep<9;
+  const tutorialWaiting=tutorialActive&&(tutorial!.startStep>=6||tutorial!.startStep===3&&(gameState.station.jobs??[]).some(job=>job.kind==='pump'||job.kind==='tank'||job.kind==='rewire'));
+  const tutorialSection=screen?.startsWith('pump-')?'pump':screen?.startsWith('slot-')?'slot':screen&&TUTORIAL_SECTIONS[screen]?screen:null;
+  const contextReview=!!tutorial&&!tutorial.disabled&&!tutorialActive&&!!tutorialSection&&!tutorial.seenSections.includes(tutorialSection);
+  useEffect(()=>{
+    if(!tutorialActive)return;
+    const selector=({1:'.tank-summary button, .tank-empty .panel-action',2:screen?.startsWith('slot-')?'.object-panel .panel-action':'',3:'.fuel-choice',4:'.delivery-sections',5:'.price-card-actions'} as Record<number,string>)[tutorial!.startStep];
+    if(!selector)return;
+    const target=document.querySelector<HTMLElement>(selector);
+    target?.classList.add('tutorial-highlight');
+    return()=>target?.classList.remove('tutorial-highlight');
+  },[screen,tutorialActive,tutorial?.startStep]);
+  useEffect(()=>{
+    if(!tutorialActive||tutorialWaiting)return;
+    const step=tutorial!.startStep;
+    const guard=(event:MouseEvent)=>{
+      const target=event.target as Element;
+      if(target.closest('.tutorial-panel,.menu-trigger,.screen-header'))return;
+      if(screen==='menu'||screen==='settings'||screen==='start')return;
+      const button=target.closest('button');
+      const allowed=step===1&&screen==='tank'?'.tank-summary button,.tank-empty button,.tank-modal':
+        step===2&&screen?.startsWith('slot-')?'.object-panel button':
+        step===3&&screen?.startsWith('pump-')?'.fuel-choice':
+        step===4&&screen==='delivery'?'.supplier-grid,.delivery-sections,.order-steps':
+        step===5&&screen==='price-sign'?'.price-card-actions':'';
+      if(allowed&&target.closest(allowed))return;
+      if(step===3&&screen?.startsWith('pump-')&&button&&/Переподключить каналы|Включить ТРК/.test(button.textContent??''))return;
+      if(step===4&&screen==='delivery'&&button&&(button.textContent??'').includes('Заказать бензовоз'))return;
+      event.preventDefault();event.stopImmediatePropagation();
+    };
+    document.addEventListener('click',guard,true);
+    return()=>document.removeEventListener('click',guard,true);
+  },[tutorialActive,tutorialWaiting,tutorial?.startStep,screen]);
+  useEffect(()=>{useUiStore.getState().setInterfacePause((screen!==null&&!contextReview&&!tutorialWaiting)||(tutorialActive&&!tutorialWaiting));engine.setControls(manualPause||backgroundPause||useUiStore.getState().interfacePause,speed);},[manualPause,backgroundPause,interfacePause,screen,speed,contextReview,tutorialActive,tutorialWaiting]);
   useEffect(()=>{
     const onVisibility=()=>{const hidden=document.visibilityState==='hidden';const wasHidden=useUiStore.getState().backgroundPause;useUiStore.getState().setBackgroundPause(hidden);engine.setControls(useUiStore.getState().paused||hidden||useUiStore.getState().interfacePause,useUiStore.getState().speed);engine.resetClock();if(hidden)engine.save();else if(wasHidden){toast('Симуляция возобновлена после автопаузы');}};
     const onHide=()=>{useUiStore.getState().setBackgroundPause(true);engine.setControls(true,useUiStore.getState().speed);engine.save();};
@@ -104,7 +139,7 @@ export function App() {
     </main>
     {screen==='start'&&<section className="full-screen" role="dialog" aria-label="Стартовый экран"><div className="start-content"><img src="/icon-app-192.png" alt="AZS Simulator" width="128" height="128" /><h1>AZS Simulator</h1><button className="panel-action" onClick={()=>setScreen(null)}>Продолжить игру</button><button className="panel-action" onClick={()=>{if(window.confirm('Начать новую игру? Текущий прогресс будет сброшен.')){resetGame();setScreen(null);}}}>Новая игра</button></div></section>}
     {screen==='menu'&&<GameMenu onClose={()=>setScreen(null)} onSection={openSection} onSaveSlot={slot=>engine.saveSlot(slot)} onLoadSlot={loadSlot} getSlot={slot=>engine.getSlot(slot)} onExit={()=>{engine.save();setScreen('start');}} onReset={resetGame} />}
-    {screen==='settings'&&<GameMenu settings stationName={gameState.station.name??'АЗС'} onCameraReset={()=>setCameraVersion(n=>n+1)} onStationName={name=>{engine.setStationName(name);setGameState(engine.getState());toast('Название АЗС сохранено.','success');}} onBack={()=>setScreen('menu')} onClose={()=>setScreen(null)} onSection={openSection} onSaveSlot={slot=>engine.saveSlot(slot)} onLoadSlot={loadSlot} getSlot={slot=>engine.getSlot(slot)} onExit={()=>{engine.save();setScreen('start');}} onReset={resetGame} />}
+    {screen==='settings'&&<GameMenu settings stationName={gameState.station.name??'АЗС'} tutorialEnabled={!!tutorial&&!tutorial.disabled} onTutorialEnabled={enabled=>engine.setTutorialEnabled(enabled)} onCameraReset={()=>setCameraVersion(n=>n+1)} onStationName={name=>{engine.setStationName(name);setGameState(engine.getState());toast('Название АЗС сохранено.','success');}} onBack={()=>setScreen('menu')} onClose={()=>setScreen(null)} onSection={openSection} onSaveSlot={slot=>engine.saveSlot(slot)} onLoadSlot={loadSlot} getSlot={slot=>engine.getSlot(slot)} onExit={()=>{engine.save();setScreen('start');}} onReset={resetGame} />}
     {screen==='overview'&&<OverviewPanel state={gameState} onClose={()=>setScreen(null)} onBack={()=>setScreen('menu')} />}
     {screen==='finances'&&<FinancePanel state={gameState} onClose={()=>setScreen(null)} onBack={()=>setScreen('menu')} />}
     {(screen==='shop'||screen==='cafe')&&<CommercePanel key={screen} venue={screen} state={gameState} engine={engine} refresh={()=>setGameState(engine.getState())} onClose={()=>setScreen(null)} onBack={()=>setScreen('menu')} onVenue={setScreen} />}
@@ -125,6 +160,9 @@ export function App() {
       onSellTank={id=>{const ok=engine.sellTank(id);setGameState(engine.getState());return ok;}}
       onBack={()=>setScreen('menu')} onClose={()=>setScreen(null)} />}
     {selectedVehicle!==null&&gameState.vehicles.some(v=>v.id===selectedVehicle)&&<VehiclePanel vehicle={gameState.vehicles.find(v=>v.id===selectedVehicle)!} fuelName={Object.fromEntries(FUEL_IDS.map(id=>[id,gameState.station.fuels[id].name])) as Record<FuelId,string>} prices={prices} customer={gameState.commerce?.customers[selectedVehicle]} onClose={()=>setSelectedVehicle(null)} />}
+    {tutorial&&screen!=='start'&&<TutorialPanel progress={tutorial} section={tutorialSection} waiting={tutorialWaiting}
+      onOpen={target=>setScreen(target==='slot-1'?(`slot-${Array.from({length:10},(_,i)=>i+1).find(n=>!gameState.station.pumps.some(p=>p.slot===n-1))??1}` as Screen):target==='pump-1'?(gameState.station.pumps[0]?.id??'slot-1') as Screen:target as Screen)}
+      onContinue={()=>engine.continueTutorial()} onSkip={()=>engine.skipTutorialSection()} onDisable={()=>engine.setTutorialEnabled(false)} onDismiss={section=>engine.markTutorialSection(section)} />}
     <Toast /><UpdateNotice />
   </div>;
 }

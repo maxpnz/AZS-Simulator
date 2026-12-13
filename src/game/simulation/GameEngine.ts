@@ -24,6 +24,7 @@ export class GameEngine {
   private currentSaveVersion:string|undefined;
   constructor(){
     if(typeof localStorage!=='undefined'){let found=false;for(const key of ['azs-simulator-save','azs-simulator-save-previous']){try{const data=localStorage.getItem(key);if(data){const raw=JSON.parse(decodeStoredSave(data));this.simulation=StationSimulation.importSave(raw);this.currentSaveTrusted=key==='azs-simulator-save';this.currentSaveVersion=raw.version;found=true;break;}}catch{this.loadError=true;}}if(found)this.loadError=false;else if(this.loadError)this.saveHealthy=false;}
+    if(!this.currentSaveVersion&&!this.loadError)this.simulation.startTutorial();
     if(typeof localStorage!=='undefined')try{const speed=Number(localStorage.getItem('azs-simulator-speed'));if([1,2,4,5,10].includes(speed))this.speed=speed as TimeSpeed;}catch{/* storage unavailable */}
   }
   private speed:TimeSpeed=1;
@@ -38,6 +39,10 @@ export class GameEngine {
   getState():GameState {return this.simulation.snapshot();}
   getSpeed():TimeSpeed {return this.speed;}
   getLoadError():boolean {return this.loadError;}
+  continueTutorial():void {this.simulation.continueTutorial();this.publishState();this.scheduleSave();}
+  skipTutorialSection():void {this.simulation.skipTutorialSection();this.publishState();this.scheduleSave();}
+  setTutorialEnabled(enabled:boolean):void {this.simulation.setTutorialEnabled(enabled);this.publishState();this.scheduleSave();}
+  markTutorialSection(section:string):void {this.simulation.markTutorialSection(section);this.publishState();this.scheduleSave();}
   subscribe(listener:(gameSeconds:number)=>void):()=>void {
     this.listeners.add(listener);return ()=>this.listeners.delete(listener);
   }
@@ -137,7 +142,7 @@ export class GameEngine {
   reset():void {
     if(this.saveTimer){clearTimeout(this.saveTimer);this.saveTimer=undefined;}
     this.saveGeneration++;
-    this.simulation=new StationSimulation();this.accumulator=0;this.paused=false;this.speed=1;this.saveHealthy=true;
+    this.simulation=new StationSimulation();this.simulation.startTutorial();this.accumulator=0;this.paused=false;this.speed=1;this.saveHealthy=true;
     this.lastRealTime=performance.now();
     try{localStorage.removeItem('azs-simulator-save');localStorage.removeItem('azs-simulator-save-previous');localStorage.removeItem('azs-simulator-save-pending');}catch{/* storage unavailable */}
     this.save();this.lastSaved=performance.now();this.publishState();
