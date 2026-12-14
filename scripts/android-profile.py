@@ -47,17 +47,23 @@ def menu_latency(before: Image.Image, label: str) -> float:
 def frame_times_ms(raw: str) -> list[float]:
     times = []
     inside = False
+    intended_index = completed_index = None
     for line in raw.splitlines():
         if line.strip() == "---PROFILEDATA---":
             inside = not inside
             continue
+        if inside and line.startswith("Flags,"):
+            fields = line.rstrip(",").split(",")
+            intended_index = fields.index("IntendedVsync")
+            completed_index = fields.index("FrameCompleted")
+            continue
         if not inside or not line.startswith("0,"):
             continue
         fields = line.split(",")
-        if len(fields) < 14:
+        if intended_index is None or completed_index is None or len(fields) <= completed_index:
             continue
         try:
-            intended, completed = int(fields[1]), int(fields[13])
+            intended, completed = int(fields[intended_index]), int(fields[completed_index])
         except ValueError:
             continue
         if completed > intended > 0:
@@ -134,8 +140,8 @@ def main() -> None:
             BASELINE.write_bytes(response.read())
     assert CANDIDATE.stat().st_size > 1_000_000
     try:
-        candidate = profile("v0.9.0", CANDIDATE, tutorial=True)
         baseline = profile("v0.8.4", BASELINE, tutorial=False)
+        candidate = profile("v0.9.0", CANDIDATE, tutorial=True)
         (OUT / "comparison.json").write_text(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False, indent=2))
         print(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False))
     finally:
