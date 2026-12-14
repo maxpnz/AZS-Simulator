@@ -125,6 +125,7 @@ button:focus-visible{outline:2px solid #8cb8ff;outline-offset:2px}
 .tutorial-copy{min-width:0}.tutorial-copy small{display:block;color:#9be0bf}.tutorial-copy strong{display:block;margin:4px 0;font-size:17px}.tutorial-copy p{margin:5px 0;line-height:1.35}.tutorial-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tutorial-actions button{padding:7px 9px;border:1px solid #75cba6;border-radius:8px;background:#16443a;color:white;font:inherit;cursor:pointer}.tutorial-actions button:hover{background:#23644e}
 .tutorial-highlight{position:relative;outline:3px solid #d6ff72!important;outline-offset:3px;box-shadow:0 0 16px #bafa51a0!important;z-index:1}.tutorial-highlight::after{content:'↖';position:absolute;right:-4px;bottom:calc(100% + 6px);color:#e5ff83;font-size:23px;text-shadow:0 1px 5px #000;pointer-events:none}
 @media(max-width:600px){.tutorial-panel{right:6px;bottom:6px;width:calc(100vw - 12px);max-height:32dvh;padding:9px;font-size:12px}.tutorial-mentor{flex-basis:30px;width:30px;height:30px;font-size:19px}.tutorial-copy strong{font-size:14px}.tutorial-actions button{padding:5px 7px}}
+@media(max-height:300px){.tutorial-panel{max-height:70dvh}.tutorial-copy p{margin:3px 0}.tutorial-actions{margin-top:5px}.tutorial-actions button{padding:4px 6px}}
 .full-screen *{box-sizing:border-box}
 .screen-header{position:relative;top:auto;min-width:0;padding-top:max(10px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 .screen-header>div{min-width:0;overflow-wrap:anywhere}
