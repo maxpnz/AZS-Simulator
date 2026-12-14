@@ -76,7 +76,8 @@ def profile(label: str, apk: Path, tutorial: bool) -> dict:
         adb("shell", "input", "tap", "975", "600")
         time.sleep(2)
         next_screen = screenshot(OUT / f"{label}-after-skip.png")
-        assert difference(first, next_screen) > 15, "tutorial skip button did not respond"
+        overlay_bounds = (648, 420, 1264, 703)
+        assert difference(first.crop(overlay_bounds), next_screen.crop(overlay_bounds)) > 15, "tutorial skip button did not respond"
     adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
     started = time.monotonic()
     time.sleep(30)
