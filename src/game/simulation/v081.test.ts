@@ -27,7 +27,7 @@ describe('v0.8.1 regression',()=>{
   expect(sim.upgradePump('pump-1')).toBe(true);expect(sim.upgradePump('pump-1')).toBe(false);expect(sim.station.balanceKopeks).toBe(balance);
   restored=StationSimulation.importSave(sim.exportSave());restored.vehicles.length=0;restored.step(1);expect(restored.station.balanceKopeks).toBe(balance-1_200_000);expect(restored.financeEvents.filter(e=>e.kind==='upgrade'&&e.objectId==='pump-1')).toHaveLength(1);
  });
- it.each([0,1,49,49.99,50,51])('applies the 50 litre sale boundary: %s',litres=>{
+ it.each([0,1,5,6,49,49.99,50,51])('applies the 50 litre sale boundary: %s',litres=>{
   const sim=new StationSimulation(8,cloneLegacyStation());const tank=sim.station.tanks[0];tank.stockMl=Math.round(litres*1000);sim.station.fuels[tank.fuel].stockMl=tank.stockMl;
   const balance=sim.station.balanceKopeks;const ok=sim.sellTank(tank.id);expect(ok).toBe(litres<50);expect(sim.sellTank(tank.id)).toBe(false);
   if(ok){expect(sim.station.balanceKopeks).toBeGreaterThan(balance);expect(sim.financeEvents.filter(e=>e.kind==='resale'&&e.objectId===tank.id)).toHaveLength(1);expect(sim.station.tanks.some(t=>t.id===tank.id)).toBe(false)}
