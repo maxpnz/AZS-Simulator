@@ -72,13 +72,17 @@ jobs:
           profile: pixel_7_pro
           ram-size: 2048M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash scripts/android-emulator-smoke.sh
+          script: |
+            bash scripts/android-emulator-smoke.sh
+            .venv-smoke/bin/python scripts/android-profile.py
       - name: Save Android screenshots and log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-smoke-${{ github.run_number }}
-          path: artifacts/android-smoke
+          path: |
+            artifacts/android-smoke
+            artifacts/android-profile
           if-no-files-found: ignore
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
