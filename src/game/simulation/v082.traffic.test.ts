@@ -27,7 +27,7 @@ describe('v0.8.2 pump dispatch',()=>{
    expect(sim.trafficDiagnostics(1000),`step ${step}, game second ${sim.gameSeconds}`).toEqual([]);
   }
  });
- it.each([1,7,12345])('avoids prolonged stalls in dense traffic with seed %s',seed=>{
+ it.each([1,2,7,42,99,12345])('avoids prolonged stalls in dense traffic with seed %s',seed=>{
   const station=cloneLegacyStation();
   for(let slot=2;slot<10;slot++)station.pumps.push({id:`pump-${slot+1}`,slot,fuels:['ai92','ai95'],status:'ready',flowMultiplier:1,enabled:true});
   for(const tank of station.tanks){
@@ -38,7 +38,34 @@ describe('v0.8.2 pump dispatch',()=>{
   for(let step=0;step<6000;step++){
    sim.step(30);
    expect(sim.trafficDiagnostics(1200),`seed ${seed}, step ${step}`).toEqual([]);
+   if(step%100===0)for(const vehicle of sim.vehicles){
+    expect(footprintBlocked(vehicle,vehicle.x,vehicle.y,vehicle.angle,
+      sim.vehicles.filter(other=>other.id!==vehicle.id)),`seed ${seed}, step ${step}, car ${vehicle.id}`).toBe(false);
+   }
   }
+  expect(sim.stats.purchases,`seed ${seed}: service throughput`).toBeGreaterThan(25);
+ },30000);
+ it('keeps dense traffic and accounting valid across repeated saves and loads',()=>{
+  const station=cloneLegacyStation();
+  for(let slot=2;slot<10;slot++)station.pumps.push({id:`pump-${slot+1}`,slot,fuels:['ai92','ai95'],status:'ready',flowMultiplier:1,enabled:true});
+  for(const tank of station.tanks){
+   tank.capacityMl=1_000_000_000;tank.stockMl=1_000_000_000;
+   station.fuels[tank.fuel].capacityMl=1_000_000_000;station.fuels[tank.fuel].stockMl=1_000_000_000;
+  }
+  let sim=new StationSimulation(42,station);
+  for(let step=0;step<6000;step++){
+   sim.step(30);
+   expect(sim.trafficDiagnostics(1200),`step ${step}`).toEqual([]);
+   if(step%1000!==999)continue;
+   const before=sim.snapshot();
+   sim=StationSimulation.importSave(sim.exportSave());
+   expect(sim.station.balanceKopeks).toBe(before.station.balanceKopeks);
+   expect(sim.station.fuels.ai92.stockMl).toBe(before.station.fuels.ai92.stockMl);
+   expect(sim.station.fuels.ai95.stockMl).toBe(before.station.fuels.ai95.stockMl);
+   expect(sim.stats.purchases).toBe(before.stats.purchases);
+   expect(sim.queueIds).toEqual([]);
+  }
+  expect(sim.stats.purchases).toBeGreaterThan(0);
  },30000);
  it('lets an exiting car enter the bend while through traffic ahead clears the merge',()=>{
   const sim=new StationSimulation(1,cloneLegacyStation());

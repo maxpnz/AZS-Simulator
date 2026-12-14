@@ -9,9 +9,7 @@ export const PARKING_SLOTS = PARKING_X.map(x=>({
 export const TRUCK_BAY = { x: 208, y: 590, angle: Math.PI, width: 64, length: 355, type:'truck' as const };
 export function pumpQueuePoint(slot:number):{x:number;y:number}{
   const pump=PUMP_SLOTS[slot];
-  if(slot===8)return {x:1600,y:800};
-  if(slot===9)return {x:1750,y:800};
-  return {x:pump.stopX+85,y:slot%2===0?755:825};
+  return {x:pump.stopX+85,y:800};
 }
 export const ROAD_SURFACE_RECTS = [
   [GOODS_PAD.x,GOODS_PAD.y,GOODS_PAD.width,GOODS_PAD.height],[1690,45,310,95],[1900,140,100,20],[22,537,600,105],[84,640,105,220],[0,900,2000,140],[0,1080,2000,120],[0,850,300,50],[1900,160,100,740],[430,405,1450,175],[250,574,1650,326],

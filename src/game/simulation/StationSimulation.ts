@@ -1040,7 +1040,7 @@ export class StationSimulation {
     if(this.rng.next()>=probability){const average=marketAverage(this.competition,vehicle.fuel);
       vehicle.refusalReason=average!==undefined&&this.station.fuels[vehicle.fuel].retailKopeks>average+100?'Слишком высокая цена':'Выбрана другая АЗС';return;}
     if(modelById(vehicle.modelId).length<=4.8&&(this.commerce.venues.shop.level||this.commerce.venues.cafe.level)){vehicle.wantsShop=!!this.commerce.venues.shop.level&&this.rng.next()<.28;vehicle.wantsCafe=!!this.commerce.venues.cafe.level&&this.rng.next()<.22;}
-    const free=compatiblePumps.filter(p=>!this.isOccupied(p)&&!this.isIslandBusy(p)&&!this.queueIds.some(id=>this.vehicles.some(v=>v.id===id&&v.pumpId===p.id)));
+    const free=compatiblePumps.filter(p=>!this.isOccupied(p)&&!this.isIslandBusy(p)&&!this.crossingBusy(p)&&!this.queueIds.some(id=>this.vehicles.some(v=>v.id===id&&v.pumpId===p.id)));
     // Long vehicles enter only when a dispenser and the turning corridor are
     // free. They cannot safely wait side by side at the narrow entrance.
     const entranceBusy=this.vehicles.some(v=>v.id!==vehicle.id&&(['entering','toPump'].includes(v.status))&&v.x>1640&&v.y>640);
@@ -1058,8 +1058,8 @@ export class StationSimulation {
       this.setRoute(vehicle,['entrance_curve','entrance','queue_split',...(PUMP_ROUTES[direct.id]??[])],'toPump');
       return;
     }
-    const queuePump=compatiblePumps.filter(p=>!this.queueIds.some(id=>this.vehicles.some(v=>v.id===id&&v.pumpId===p.id)))
-      .sort((a,b)=>b.slot-a.slot)[0];
+    const queuePump=compatiblePumps.filter(p=>p.slot%2===0&&!this.crossingBusy(p)&&!this.queueIds.some(id=>this.vehicles.some(v=>v.id===id&&v.pumpId===p.id)))
+      .sort((a,b)=>a.slot-b.slot)[0];
     if(!queuePump){vehicle.refusalReason=vehicle.category==='truck'?'Нет места для грузовика':'Нет свободного места у ТРК';this.stats.unserved++;return;}
     vehicle.pumpId=queuePump.id;
     this.stats.visited++;
@@ -1100,6 +1100,17 @@ export class StationSimulation {
     }
     else if(vehicle.status==='entering'||vehicle.status==='toPump'||vehicle.status==='leaving'||vehicle.status==='toParking') {
       const currentPumpId=vehicle.pumpId;
+      // A car released from a queue bay may meet a car already travelling
+      // along the exit lane. Back it into the empty approach until that car
+      // has passed; waiting in the crossing can stop both vehicles forever.
+      const currentNode=vehicle.route[vehicle.routeIndex];
+      if(vehicle.status==='toPump'&&currentNode?.endsWith('_approach')&&vehicle.route[0]===currentNode&&vehicle.y<750&&
+        this.vehicles.some(other=>other.id!==vehicle.id&&other.status==='leaving'&&
+          other.route[other.routeIndex]==='exit_lane'&&other.x>vehicle.x+30&&other.x<vehicle.x+150&&Math.abs(other.y-650)<20)){
+        const distance=this.travelDistance(vehicle,TRAFFIC_CONFIG.stationSpeed,seconds);
+        moveToward(vehicle,{x:vehicle.x,y:750},distance,this.trafficBlockers(),true,true);
+        return;
+      }
       if(vehicle.status==='leaving'&&currentPumpId&&vehicle.route[vehicle.routeIndex]?.endsWith('_depart')&&
         this.vehicles.some(other=>other.id!==vehicle.id&&other.status==='toPump'&&other.pumpId&&
           Math.floor((Number(other.pumpId.split('-')[1])-1)/2)===Math.floor((Number(currentPumpId.split('-')[1])-1)/2)&&
@@ -1112,11 +1123,20 @@ export class StationSimulation {
       }
       const merging=vehicle.status==='leaving'&&vehicle.route[vehicle.routeIndex]?.endsWith('_depart');
       const exitBusy=merging&&this.vehicles.some(other=>other.id!==vehicle.id&&(
+        (vehicle.y<=600&&other.status==='leaving'&&other.route[other.routeIndex]==='exit_lane'&&
+          other.x>vehicle.x-50&&other.x<vehicle.x+140)||
         (vehicle.y<650&&other.status==='leaving'&&!other.pumpId&&other.x<vehicle.x+250&&other.x>vehicle.x-160&&other.y>650)||
         (vehicle.y<600&&other.status==='toPump'&&other.x<vehicle.x+180&&other.x>vehicle.x-150&&other.y>650)||
-        (other.status==='leaving'&&other.pumpId&&other.pumpId!==vehicle.pumpId&&other.x>vehicle.x&&other.x-vehicle.x<200)));
+        (other.status==='leaving'&&other.pumpId&&other.pumpId!==vehicle.pumpId&&
+          other.route[other.routeIndex]!=='exit_lane'&&other.x<vehicle.x&&vehicle.x-other.x<200)));
       if(!exitBusy){
         let travel=this.travelDistance(vehicle,TRAFFIC_CONFIG.stationSpeed,seconds);
+        if(vehicle.status==='leaving'&&vehicle.route[vehicle.routeIndex]==='exit_lane'){
+          const mergingAhead=this.vehicles.filter(other=>other.id!==vehicle.id&&other.status==='leaving'&&
+            /^pump_\d+_(depart|clear|merge)$/.test(other.route[other.routeIndex]??'')&&
+            other.y>600&&other.x<vehicle.x&&other.x>vehicle.x-350).sort((a,b)=>b.x-a.x)[0];
+          if(mergingAhead)travel=Math.min(travel,Math.max(0,vehicle.x-mergingAhead.x-180));
+        }
         // A car continuing west to a farther dispenser yields to a car
         // crossing the approach lane from a marked queue bay.
         if(vehicle.status==='toPump'&&vehicle.pumpId&&vehicle.y>=640&&vehicle.y<800){
@@ -1233,6 +1253,13 @@ export class StationSimulation {
       const assigned=this.station.pumps.find(p=>p.id===vehicle.pumpId);
       return assigned&&Math.floor(assigned.slot/2)===Math.floor(pump.slot/2)&&
         ['toPump','leaving'].includes(vehicle.status);
+    });
+  }
+  private crossingBusy(pump:Pump):boolean {
+    return this.vehicles.some(vehicle=>{
+      const assigned=this.station.pumps.find(p=>p.id===vehicle.pumpId);
+      return assigned&&Math.abs(assigned.slot-pump.slot)===1&&Math.max(assigned.slot,pump.slot)%2===0&&
+        ['toPump','fueling','finishing','leaving'].includes(vehicle.status);
     });
   }
   private dispatchQueue():void {
