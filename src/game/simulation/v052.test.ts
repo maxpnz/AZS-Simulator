@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import { describe,expect,it,vi } from 'vitest';
 import { StationSimulation } from './StationSimulation';
 import { GameEngine } from './GameEngine';
@@ -26,7 +27,7 @@ describe('v0.5.2 visual state and assets',()=>{
     try{
       const engine=new GameEngine();engine.save();
       expect(storage.get('azs-simulator-save-v051-backup')).toBe(original);
-      expect(JSON.parse(storage.get('azs-simulator-save')!).version).toBe('0.8.4');
+      expect(JSON.parse(storage.get('azs-simulator-save')!).version).toBe(currentVersion);
     }finally{vi.unstubAllGlobals();}
   });
   it('limits a station name by grapheme and persists Cyrillic text',()=>{

@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import {describe,expect,it,vi} from 'vitest';
 import {StationSimulation} from './StationSimulation';
 import {cloneLegacyStation} from '../domain/config';
@@ -33,7 +34,7 @@ it('preserves the cash and active work of a 0.2.7 save',()=>{
  expect(restored.station.tanks).toHaveLength(2);
  expect(restored.station.jobs).toEqual(old.station.jobs);
  expect(restored.deliveries).toEqual(old.deliveries);
-  expect(restored.exportSave().version).toBe('0.8.4');
+  expect(restored.exportSave().version).toBe(currentVersion);
 });
 it('resets the saved party and its controls',()=>{
  const data=new Map<string,string>();

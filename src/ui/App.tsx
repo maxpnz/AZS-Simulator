@@ -161,7 +161,7 @@ export function App() {
       onBack={()=>setScreen('menu')} onClose={()=>setScreen(null)} />}
     {selectedVehicle!==null&&gameState.vehicles.some(v=>v.id===selectedVehicle)&&<VehiclePanel vehicle={gameState.vehicles.find(v=>v.id===selectedVehicle)!} fuelName={Object.fromEntries(FUEL_IDS.map(id=>[id,gameState.station.fuels[id].name])) as Record<FuelId,string>} prices={prices} customer={gameState.commerce?.customers[selectedVehicle]} onClose={()=>setSelectedVehicle(null)} />}
     {tutorial&&screen!=='start'&&<TutorialPanel progress={tutorial} section={tutorialSection} waiting={tutorialWaiting}
-      onOpen={target=>setScreen(target==='slot-1'?(`slot-${Array.from({length:10},(_,i)=>i+1).find(n=>!gameState.station.pumps.some(p=>p.slot===n-1))??1}` as Screen):target==='pump-1'?(gameState.station.pumps[0]?.id??'slot-1') as Screen:target as Screen)}
+      onOpen={target=>setScreen(target==='slot-1'?(`slot-${Array.from({length:10},(_,i)=>i).find(slot=>!gameState.station.pumps.some(p=>p.slot===slot))??0}` as Screen):target==='pump-1'?(gameState.station.pumps[0]?.id??'slot-0') as Screen:target as Screen)}
       onContinue={()=>engine.continueTutorial()} onSkip={()=>engine.skipTutorialSection()} onDisable={()=>engine.setTutorialEnabled(false)} onDismiss={section=>engine.markTutorialSection(section)} />}
     <Toast /><UpdateNotice />
   </div>;

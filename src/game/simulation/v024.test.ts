@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import { describe,expect,it } from 'vitest';
 import { StationSimulation } from './StationSimulation';
 import { cloneLegacyStation } from '../domain/config';
@@ -84,7 +85,7 @@ describe('v0.2.4 station systems',()=>{
     const old={...sim.exportSave(),version:'0.2.4'};
     const restored=StationSimulation.importSave(old);
     expect(restored.snapshot()).toEqual(sim.snapshot());
-    expect(restored.exportSave().version).toBe('0.8.4');
+    expect(restored.exportSave().version).toBe(currentVersion);
   });
   it('refuses service when stock cannot cover the full reservation',()=>{
     const sim=legacySimulation(7);

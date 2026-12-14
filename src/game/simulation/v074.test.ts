@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import {describe,expect,it} from 'vitest';
 import {StationSimulation} from './StationSimulation';
 import {cloneLegacyStation} from '../domain/config';
@@ -41,7 +42,7 @@ describe('v0.7.4 release acceptance',()=>{
     expect(restored.commerce.parking).toEqual(sim.commerce.parking);
     expect(restored.station.balanceKopeks).toBe(sim.station.balanceKopeks);
     expect(restored.financeEvents).toEqual(sim.financeEvents);
-    expect(restored.exportSave().version).toBe('0.8.4');
+    expect(restored.exportSave().version).toBe(currentVersion);
   },30000);
   it('keeps reservations unique and vehicles on valid routes during a busy day and after reload',()=>{
     let sim=new StationSimulation(47,cloneLegacyStation());

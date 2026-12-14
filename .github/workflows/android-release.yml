@@ -2,6 +2,7 @@ name: Android release
 
 on:
   push:
+    branches: ['codex/azs-v0.9']
     tags: ['v*']
 
 permissions:

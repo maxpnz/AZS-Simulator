@@ -1,7 +1,7 @@
 {
   "name": "azs-simulator",
   "private": true,
-  "version": "0.8.4",
+  "version": "0.9.0",
   "description": "Изометрический симулятор автозаправочной станции",
   "author": "AZS Simulator",
   "type": "module",

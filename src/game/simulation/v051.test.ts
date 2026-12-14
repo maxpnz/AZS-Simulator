@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import {describe,expect,it,vi} from 'vitest';
 import {cloneLegacyStation,FUEL_IDS} from '../domain/config';
 import {pumpQueuePoint,roadContainsPoint} from '../domain/roadNetwork';
@@ -108,7 +109,7 @@ describe('v0.5.1 traffic fixes',()=>{
     try{
       const engine=new GameEngine();engine.save();
       expect(data.get('azs-simulator-save-v05-backup')).toBe(original);
-      expect(JSON.parse(data.get('azs-simulator-save')!).version).toBe('0.8.4');
+      expect(JSON.parse(data.get('azs-simulator-save')!).version).toBe(currentVersion);
       engine.save();expect(data.get('azs-simulator-save-v05-backup')).toBe(original);
     }finally{vi.unstubAllGlobals();}
   });

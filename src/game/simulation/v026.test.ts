@@ -1,3 +1,4 @@
+import {version as currentVersion} from '../../../package.json';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_STATION } from '../domain/config';
 import { DELIVERY_PAD, FUEL_HATCH_SIZE, PUMP_ISLANDS, TANK_PAD, connectedPumpChannels, pumpNozzlePoint, vehicleFillerPoint } from '../domain/stationGeometry';
@@ -50,7 +51,7 @@ describe('v0.2.6 world geometry and rendering data',()=>{
     expect(restored.vehicles).toHaveLength(sim.vehicles.length);
     for(let i=0;i<2000;i++)restored.step(30);
     expect(restored.stats.purchases).toBeGreaterThan(sim.stats.purchases);
-    expect(restored.exportSave().version).toBe('0.8.4');
+    expect(restored.exportSave().version).toBe(currentVersion);
   });
   it('moves an old stationary customer onto the matching new stop without changing its sale',()=>{
     const sim=legacySimulation(31);
