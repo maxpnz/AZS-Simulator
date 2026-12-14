@@ -73,11 +73,19 @@ def profile(label: str, apk: Path, tutorial: bool) -> dict:
     time.sleep(12)
     first = screenshot(OUT / f"{label}-first.png")
     if tutorial:
-        adb("shell", "input", "tap", "975", "600")
-        time.sleep(2)
-        next_screen = screenshot(OUT / f"{label}-after-skip.png")
         overlay_bounds = (648, 420, 1264, 703)
-        assert difference(first.crop(overlay_bounds), next_screen.crop(overlay_bounds)) > 15, "tutorial skip button did not respond"
+        for attempt in range(5):
+            adb("shell", "input", "tap", "975", "600")
+            time.sleep(2)
+            next_screen = screenshot(OUT / f"{label}-after-skip.png")
+            if difference(first.crop(overlay_bounds), next_screen.crop(overlay_bounds)) > 15:
+                break
+            # Android's first-run immersive-mode hint can consume a touch even
+            # when the screenshot already shows the game beneath it.
+            if attempt == 0:
+                adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        else:
+            raise AssertionError("tutorial skip button did not respond after five touches")
     adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
     started = time.monotonic()
     time.sleep(30)
