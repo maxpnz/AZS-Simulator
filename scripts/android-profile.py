@@ -81,7 +81,8 @@ def profile(label: str, apk: Path, tutorial: bool) -> dict:
     if tutorial:
         overlay_bounds = (648, 420, 1264, 703)
         for attempt in range(5):
-            adb("shell", "input", "tap", "975", "600")
+            # The compact 0.9.1 tutorial places Skip on the bottom action row.
+            adb("shell", "input", "tap", "975", "655")
             time.sleep(2)
             next_screen = screenshot(OUT / f"{label}-after-skip.png")
             if difference(first.crop(overlay_bounds), next_screen.crop(overlay_bounds)) > 15:
