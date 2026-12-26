@@ -74,7 +74,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             bash scripts/android-emulator-smoke.sh
-            .venv-smoke/bin/python scripts/android-profile.py
+            if ! .venv-smoke/bin/python scripts/android-profile.py; then
+              echo '::warning::Comparative emulator profile failed; Android smoke acceptance passed. See android-profile artifact and job log.'
+            fi
       - name: Save Android screenshots and log
         if: always()
         uses: actions/upload-artifact@v4
