@@ -175,7 +175,7 @@ export class StationSimulation {
     this.syncTutorial();
   }
   skipTutorialSection():void {
-    if(this.tutorial){this.tutorial.startStep=9;this.tutorial.seenSections=[...new Set([...this.tutorial.seenSections,'start'])];}
+    if(this.tutorial){this.tutorial.startStep=9;this.tutorial.disabled=true;this.tutorial.seenSections=[...new Set([...this.tutorial.seenSections,'start'])];}
   }
   setTutorialEnabled(enabled:boolean):void {
     if(!this.tutorial)this.startTutorial();

@@ -37,11 +37,10 @@ interface Props {
   waiting:boolean;
   onOpen:(target:string)=>void;
   onContinue:()=>void;
-  onSkip:()=>void;
   onDisable:()=>void;
   onDismiss:(section:string)=>void;
 }
-export function TutorialPanel({progress,section,waiting,onOpen,onContinue,onSkip,onDisable,onDismiss}:Props){
+export function TutorialPanel({progress,section,waiting,onOpen,onContinue,onDisable,onDismiss}:Props){
   const [reviewIndex,setReviewIndex]=useState(0);
   useEffect(()=>setReviewIndex(0),[section]);
   const active=!progress.disabled&&progress.startStep<9;
@@ -63,13 +62,13 @@ export function TutorialPanel({progress,section,waiting,onOpen,onContinue,onSkip
       {active?<p>{step[1]}{waiting?' Симуляция работает.':''}</p>:<p>{review?.items[index]}</p>}
       <div className="tutorial-actions">
         {active&&progress.startStep===0&&<button type="button" onClick={onContinue}>Начать</button>}
-        {active&&step[2]&&<button type="button" onClick={()=>onOpen(step[2])}>Открыть раздел ↗</button>}
-        {active?<button type="button" onClick={onSkip}>Пропустить этот раздел</button>:<>
+        {active&&step[2]&&<button type="button" className={progress.startStep===1?'tutorial-target':''} onClick={()=>onOpen(step[2])}>{progress.startStep===1?'Открыть резервуары ↗':'Открыть раздел ↗'}</button>}
+        {!active&&<>
           {index>0&&<button type="button" onClick={()=>setReviewIndex(i=>i-1)}>Назад</button>}
           {index+1<review!.items.length&&<button type="button" onClick={()=>setReviewIndex(i=>i+1)}>Далее</button>}
-          <button type="button" onClick={()=>onDismiss(section!)}>{index+1===review!.items.length?'Понятно':'Пропустить этот раздел'}</button>
+          <button type="button" onClick={()=>onDismiss(section!)}>{index+1===review!.items.length?'Понятно':'Закрыть обзор'}</button>
         </>}
-        <button type="button" onClick={onDisable}>Отключить всё обучение</button>
+        <button type="button" onClick={onDisable}>Пропустить обучение</button>
       </div>
     </div>
   </aside>;

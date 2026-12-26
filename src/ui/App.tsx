@@ -89,33 +89,12 @@ export function App() {
   const contextReview=!!tutorial&&!tutorial.disabled&&!tutorialActive&&!!tutorialSection&&!tutorial.seenSections.includes(tutorialSection);
   useEffect(()=>{
     if(!tutorialActive)return;
-    const selector=({1:'.tank-summary button, .tank-empty .panel-action',2:screen?.startsWith('slot-')?'.object-panel .panel-action':'',3:'.fuel-choice',4:'.delivery-sections',5:'.price-card-actions'} as Record<number,string>)[tutorial!.startStep];
+    const selector=({1:screen==='menu'?'.menu-grid button':'.tank-summary button, .tank-empty .panel-action',2:screen?.startsWith('slot-')?'.object-panel .panel-action':'',3:'.fuel-choice',4:'.delivery-sections',5:'.price-card-actions'} as Record<number,string>)[tutorial!.startStep];
     if(!selector)return;
     const target=document.querySelector<HTMLElement>(selector);
     target?.classList.add('tutorial-highlight');
     return()=>target?.classList.remove('tutorial-highlight');
   },[screen,tutorialActive,tutorial?.startStep]);
-  useEffect(()=>{
-    if(!tutorialActive||tutorialWaiting)return;
-    const step=tutorial!.startStep;
-    const guard=(event:MouseEvent)=>{
-      const target=event.target as Element;
-      if(target.closest('.tutorial-panel,.menu-trigger,.screen-header'))return;
-      if(screen==='menu'||screen==='settings'||screen==='start')return;
-      const button=target.closest('button');
-      const allowed=step===1&&screen==='tank'?'.tank-summary button,.tank-empty button,.tank-modal':
-        step===2&&screen?.startsWith('slot-')?'.object-panel button':
-        step===3&&screen?.startsWith('pump-')?'.fuel-choice':
-        step===4&&screen==='delivery'?'.supplier-grid,.delivery-sections,.order-steps':
-        step===5&&screen==='price-sign'?'.price-card-actions':'';
-      if(allowed&&target.closest(allowed))return;
-      if(step===3&&screen?.startsWith('pump-')&&button&&/Переподключить каналы|Включить ТРК/.test(button.textContent??''))return;
-      if(step===4&&screen==='delivery'&&button&&(button.textContent??'').includes('Заказать бензовоз'))return;
-      event.preventDefault();event.stopImmediatePropagation();
-    };
-    document.addEventListener('click',guard,true);
-    return()=>document.removeEventListener('click',guard,true);
-  },[tutorialActive,tutorialWaiting,tutorial?.startStep,screen]);
   useEffect(()=>{useUiStore.getState().setInterfacePause((screen!==null&&!contextReview&&!tutorialWaiting)||(tutorialActive&&!tutorialWaiting));engine.setControls(manualPause||backgroundPause||useUiStore.getState().interfacePause,speed);},[manualPause,backgroundPause,interfacePause,screen,speed,contextReview,tutorialActive,tutorialWaiting]);
   useEffect(()=>{
     const onVisibility=()=>{const hidden=document.visibilityState==='hidden';const wasHidden=useUiStore.getState().backgroundPause;useUiStore.getState().setBackgroundPause(hidden);engine.setControls(useUiStore.getState().paused||hidden||useUiStore.getState().interfacePause,useUiStore.getState().speed);engine.resetClock();if(hidden)engine.save();else if(wasHidden){toast('Симуляция возобновлена после автопаузы');}};
@@ -130,7 +109,7 @@ export function App() {
   const prices=Object.fromEntries(FUEL_IDS.map((id)=>[id,gameState.station.fuels[id].retailKopeks])) as Record<FuelId,number>;
   const openSection=(name:string)=>{if(name==='Обзор')setScreen('overview');else if(name==='Цены')setScreen('price-sign');else if(name==='Конкуренты')setScreen('competitors');else if(name==='Техническая служба')setScreen('technical');else if(name==='Магазин'||name==='Закупки магазина')setScreen('shop');else if(name==='Кафе'||name==='Закупки кафе')setScreen('cafe');else if(name==='Настройки')setScreen('settings');};
   const objectId=screen!==null&&!['menu','overview','finances','competitors','technical','settings','start','shop','cafe'].includes(screen)?screen as ObjectId:null;
-  return <div className="app-shell">
+  return <div className={`app-shell${tutorialActive?' tutorial-active':''}`}>
     <TopBar clock={clock} time={time} station={gameState.station} stats={gameState.stats} queueCount={gameState.queueIds.length} paused={manualPause} speed={speed} fuelOpen={fuelOpen}
       onPause={togglePause} onSpeed={cycleSpeed} onFuel={()=>setFuelOpen(v=>!v)} onFinance={()=>{setFuelOpen(false);setScreen('finances');}} onMenu={()=>{setFuelOpen(false);setScreen(current=>current==='menu'?null:'menu');}} />
     <main className="game-stage" aria-label="Территория АЗС">
@@ -162,7 +141,7 @@ export function App() {
     {selectedVehicle!==null&&gameState.vehicles.some(v=>v.id===selectedVehicle)&&<VehiclePanel vehicle={gameState.vehicles.find(v=>v.id===selectedVehicle)!} fuelName={Object.fromEntries(FUEL_IDS.map(id=>[id,gameState.station.fuels[id].name])) as Record<FuelId,string>} prices={prices} customer={gameState.commerce?.customers[selectedVehicle]} onClose={()=>setSelectedVehicle(null)} />}
     {tutorial&&screen!=='start'&&<TutorialPanel progress={tutorial} section={tutorialSection} waiting={tutorialWaiting}
       onOpen={target=>setScreen(target==='slot-1'?(`slot-${Array.from({length:10},(_,i)=>i).find(slot=>!gameState.station.pumps.some(p=>p.slot===slot))??0}` as Screen):target==='pump-1'?(gameState.station.pumps[0]?.id??'slot-0') as Screen:target as Screen)}
-      onContinue={()=>engine.continueTutorial()} onSkip={()=>engine.skipTutorialSection()} onDisable={()=>engine.setTutorialEnabled(false)} onDismiss={section=>engine.markTutorialSection(section)} />}
+      onContinue={()=>engine.continueTutorial()} onDisable={()=>tutorialActive?engine.skipTutorialSection():engine.setTutorialEnabled(false)} onDismiss={section=>engine.markTutorialSection(section)} />}
     <Toast /><UpdateNotice />
   </div>;
 }

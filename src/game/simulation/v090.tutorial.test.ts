@@ -42,6 +42,22 @@ describe('new game tutorial',()=>{
     const old=new StationSimulation(3).exportSave();old.version='0.8.4';
     expect(StationSimulation.importSave(old).snapshot().tutorial).toBeUndefined();
   });
+  it('loads 0.9 progress and permits normal pump actions after skipping',()=>{
+    const sim=new StationSimulation(5);sim.startTutorial();sim.continueTutorial();
+    expect(sim.buildTank('ai92')).toBe(true);
+    expect(sim.buildPump(0)).toBe(true);
+    sim.step(900);
+    const old=sim.exportSave();old.version='0.9.0';
+    const restored=StationSimulation.importSave(old);
+    expect(restored.tutorial?.startStep).toBe(3);
+    expect(restored.station.tanks).toHaveLength(1);
+    expect(restored.station.pumps).toHaveLength(1);
+    restored.skipTutorialSection();
+    expect(restored.setPumpFuels('pump-1',['ai92'])).toBe(true);
+    restored.step(180);
+    expect(restored.station.pumps[0].fuels).toEqual(['ai92']);
+    expect(restored.snapshot().tutorial?.startStep).toBe(9);
+  });
   it('resumes each paid action without repeating it and rejects an oversized order',()=>{
     let sim=new StationSimulation(4);sim.startTutorial();
     const reload=()=>{sim=StationSimulation.importSave(sim.exportSave());};
