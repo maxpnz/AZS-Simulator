@@ -141,7 +141,7 @@ def main() -> None:
     assert CANDIDATE.stat().st_size > 1_000_000
     try:
         baseline = profile("v0.8.4", BASELINE, tutorial=False)
-        candidate = profile("v0.9.0", CANDIDATE, tutorial=True)
+        candidate = profile("v0.9.1", CANDIDATE, tutorial=True)
         (OUT / "comparison.json").write_text(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False, indent=2))
         print(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False))
     finally:
