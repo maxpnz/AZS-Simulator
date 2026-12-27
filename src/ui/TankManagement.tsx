@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { fuelFillColor } from './fuelFill';
 import { FUEL_IDS } from '../game/domain/config';
 import type { FuelId, GameState } from '../game/domain/types';
@@ -11,6 +11,13 @@ interface Props {state:GameState;onBuild:(fuel:FuelId)=>boolean;onUpgrade:(id:st
 export function TankManagement({state,onBuild,onUpgrade,onSell,onTechnical,report}:Props){
   const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<Tab>('overview'),[creating,setCreating]=useState(false),[fuel,setFuel]=useState<FuelId>('ai92');
   const submitting=useRef(false);
+  const dialogRef=useRef<HTMLDialogElement>(null);
+  useLayoutEffect(()=>{
+    const dialog=dialogRef.current;
+    if(!creating||!dialog)return;
+    dialog.showModal();
+    return()=>dialog.close();
+  },[creating]);
   const tanks=state.station.tanks,tank=tanks.find(t=>t.id===selected);
   const capacity=tanks.reduce((n,t)=>n+t.capacityMl,0),stock=tanks.reduce((n,t)=>n+t.stockMl,0);
   const task=tank&&state.technical?.tasks.find(t=>t.equipmentId===tank.id);
@@ -27,6 +34,6 @@ export function TankManagement({state,onBuild,onUpgrade,onSell,onTechnical,repor
   return <div className="tank-management"><div className="tank-summary"><div><strong>{tanks.length}</strong><span>резервуаров</span></div><div><strong>{litres(capacity)}</strong><span>вместимость</span></div><div><strong>{litres(stock)}</strong><span>фактически</span></div><div><strong>{litres(capacity-stock)}</strong><span>свободно</span></div><button type="button" onClick={()=>setCreating(true)}>＋ Новый резервуар</button></div>
     {!tanks.length&&<div className="tank-empty"><img src="/tank-icon.svg" alt="" /><div><span>ПОДЗЕМНЫЙ ТОПЛИВНЫЙ ПАРК</span><h3>Резервуаров пока нет</h3><p>Добавьте резервуар и выберите поддерживаемый вид топлива. Вместимость и стоимость определит игра.</p><button type="button" className="panel-action" onClick={()=>setCreating(true)}>＋ Новый резервуар</button></div></div>}
     <div className="tank-grid">{tanks.map((item,index)=>{const ratio=item.capacityMl?Math.max(0,Math.min(100,item.stockMl/item.capacityMl*100)):0;return <article className="tank-list-card" key={item.id}><img className="tank-mini" src="/tank-icon.svg" alt="" /><div className="tank-list-main"><div className="tank-list-title"><strong>№{index+1} · {state.station.fuels[item.fuel].name}</strong><small>{status(item)}</small></div><p>{litres(item.stockMl)} / {litres(item.capacityMl)}</p><div className="tank-cutaway"><div style={{width:`${ratio}%`,background:fuelFillColor(Math.round(ratio))}} /></div><small>{Math.round(ratio)}% · состояние {condition(item).toFixed(1)}%</small></div><button type="button" onClick={()=>{setSelected(item.id);setTab('overview');}}>Управление</button></article>})}</div>
-    {creating&&<div className="tank-modal-backdrop" role="presentation"><div className="tank-modal" role="dialog" aria-modal="true" aria-label="Новый резервуар"><button className="tank-modal-close" type="button" onClick={()=>setCreating(false)} aria-label="Закрыть">×</button><h3>Новый резервуар</h3><p>Выберите вид топлива. Вместимость и цена определяются действующими правилами игры.</p><label>Вид топлива<select value={fuel} onChange={e=>setFuel(e.target.value as FuelId)}>{FUEL_IDS.map(id=><option key={id} value={id}>{state.station.fuels[id].name}</option>)}</select></label><p>Вместимость: 2 500 л · стоимость: {money(4_000_000)}</p>{state.station.balanceKopeks<4_000_000&&<p className="panel-error">Недостаточно денег.</p>}<div className="tank-modal-actions"><button type="button" onClick={()=>setCreating(false)}>Отмена</button><button type="button" disabled={state.station.balanceKopeks<4_000_000} onClick={()=>{if(submitting.current)return;submitting.current=true;const ok=onBuild(fuel);report(ok,'Строительство резервуара поставлено в очередь.');if(ok)setCreating(false);submitting.current=false;}}>Добавить · {money(4_000_000)}</button></div></div></div>}
+    {creating&&<dialog ref={dialogRef} className="tank-modal" aria-label="Новый резервуар" onCancel={e=>{e.preventDefault();setCreating(false);}}><button className="tank-modal-close" type="button" onClick={()=>setCreating(false)} aria-label="Закрыть">×</button><h3>Новый резервуар</h3><p>Выберите вид топлива. Вместимость и цена определяются действующими правилами игры.</p><label>Вид топлива<select value={fuel} onChange={e=>setFuel(e.target.value as FuelId)}>{FUEL_IDS.map(id=><option key={id} value={id}>{state.station.fuels[id].name}</option>)}</select></label><p>Вместимость: 2 500 л · стоимость: {money(4_000_000)}</p>{state.station.balanceKopeks<4_000_000&&<p className="panel-error">Недостаточно денег.</p>}<div className="tank-modal-actions"><button type="button" onClick={()=>setCreating(false)}>Отмена</button><button type="button" disabled={state.station.balanceKopeks<4_000_000} onClick={()=>{if(submitting.current)return;submitting.current=true;const ok=onBuild(fuel);report(ok,'Строительство резервуара поставлено в очередь.');if(ok)setCreating(false);submitting.current=false;}}>Добавить · {money(4_000_000)}</button></div></dialog>}
   </div>;
 }
