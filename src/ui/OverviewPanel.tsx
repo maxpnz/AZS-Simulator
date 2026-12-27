@@ -12,11 +12,11 @@ export function OverviewPanel({state,onClose,onBack}:Props) {
   const inTransit=(state.deliveries??[]).reduce((sum,trip)=>sum+Object.entries(trip.remainingCargo??trip.cargo).reduce((cost,[fuel,ml])=>
     cost+Math.round((ml??0)*(trip.unitPrices?.[fuel as keyof typeof station.fuels]??station.fuels[fuel as keyof typeof station.fuels].wholesaleKopeks)/1000),0),0);
   return <section className="full-screen" role="dialog" aria-label="Обзор АЗС">
-    <header className="screen-header"><button type="button" onClick={onBack}>← Меню</button><div><h2>Обзор АЗС</h2><small>Трафик, продажи и остатки</small></div><button type="button" onClick={onClose} aria-label="Закрыть обзор">×</button></header>
+    <header className="screen-header"><button type="button" onClick={onBack}>← Меню</button><div><h2>Обзор АЗС</h2><small>Машины, продажи и запасы топлива</small></div><button type="button" onClick={onClose} aria-label="Закрыть обзор">×</button></header>
     <div className="screen-content overview-panel">
     <div className="periods"><button className={period==='day'?'active':''} onClick={()=>setPeriod('day')}>Сегодня</button><button className={period==='all'?'active':''} onClick={()=>setPeriod('all')}>Всё время</button></div>
     <div className="overview-sections">
-      <section className="overview-section"><h3>Трафик</h3><div className="overview-grid">
+      <section className="overview-section"><h3>Движение машин</h3><div className="overview-grid">
         <div><strong>{stats.passed}</strong><span>проехало мимо</span></div><div><strong>{stats.visited}</strong><span>заехало</span></div><div><strong>{stats.departed}</strong><span>уехало</span></div>
       </div></section>
       <section className="overview-section"><h3>Обслуживание</h3><div className="overview-grid">
@@ -30,12 +30,12 @@ export function OverviewPanel({state,onClose,onBack}:Props) {
     <div className="overview-total"><span>Выручка</span><strong>{money(stats.revenueKopeks)}</strong></div>
     <div className="overview-total"><span>Себестоимость проданного топлива</span><strong>{money(stats.costKopeks)}</strong></div>
     <div className="overview-total"><span>Валовая прибыль</span><strong>{money(stats.revenueKopeks-stats.costKopeks)}</strong></div>
-    <h3>Расходы и денежный поток</h3>
+    <h3>Расходы и движение денег</h3>
     <div className="overview-total"><span>Освещение</span><strong>{money(expenses?.lightingKopeks??0)}</strong></div>
     <div className="overview-total"><span>Электричество ТРК</span><strong>{money(expenses?.pumpElectricityKopeks??0)}</strong></div>
     <div className="overview-total"><span>Обслуживание резервуаров</span><strong>{money(expenses?.tankMaintenanceKopeks??0)}</strong></div>
     <div className="overview-total"><span>Прокачка топлива</span><strong>{money(expenses?.pumpingKopeks??0)}</strong></div>
-    <div className="overview-total"><span>Операционные расходы</span><strong>{money(operating)}</strong></div>
+    <div className="overview-total"><span>Расходы на работу АЗС</span><strong>{money(operating)}</strong></div>
     <div className="overview-total"><span>Результат после базовых расходов</span><strong>{money(stats.revenueKopeks-stats.costKopeks-operating)}</strong></div>
     <div className="overview-total"><span>Закупки топлива (оплачено)</span><strong>{money(expenses?.purchasesKopeks??0)}</strong></div>
     <div className="overview-total"><span>Оплаченное топливо в пути</span><strong>{money(inTransit)}</strong></div>
