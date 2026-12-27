@@ -22,10 +22,10 @@ export function UpdateNotice() {
       <div className="update-dialog">
         <span className="eyebrow">НОВАЯ ВЕРСИЯ</span>
         <h2 id="update-title">АЗС Simulator {update.version}</h2>
-        <p>Обновление опубликовано в GitHub Releases. Скачайте APK и подтвердите установку на телефоне.</p>
+        <p>Скачайте обновление и подтвердите установку на телефоне. Удалять игру не нужно.</p>
         <div className="update-actions">
           <button type="button" className="update-later" onClick={() => setUpdate(null)}>Позже</button>
-          <button type="button" className="update-now" onClick={() => void Browser.open({ url: update.downloadUrl })}>Скачать APK</button>
+          <button type="button" className="update-now" onClick={() => void Browser.open({ url: update.downloadUrl })}>Скачать обновление</button>
         </div>
       </div>
     </div>

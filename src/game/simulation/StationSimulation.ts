@@ -246,8 +246,8 @@ export class StationSimulation {
   static importSave(raw:unknown):StationSimulation {
     if(!raw||typeof raw!=='object')throw new Error('Invalid save');
     const save=raw as {version?:string;parkingLayout?:string;state?:GameState;rngState?:number;nextVehicleId?:number;nextSpawnSeconds?:number;nextJobId?:number;nextDeliveryId?:number};
-    // 0.9.2 keeps the 0.9.1 save format; do not rerun older schema migrations.
-    const saveFormatVersion=save.version==='0.9.1'?version:(save.version??'');
+    // 0.9.3 keeps the 0.9.1/0.9.2 save format; do not rerun older schema migrations.
+    const saveFormatVersion=(save.version==='0.9.1'||save.version==='0.9.2')?version:(save.version??'');
     const state=(save.state??raw) as GameState;
     if(!state.station||!Number.isFinite(state.station.balanceKopeks)||!Number.isFinite(state.gameSeconds)||!Array.isArray(state.vehicles)||!Array.isArray(state.queueIds)||!state.station.fuels||!Array.isArray(state.station.tanks)||!Array.isArray(state.station.pumps))throw new Error('Invalid save state');
     const station=['0.2.8','0.3.0','0.3.1','0.3.2','0.4.0','0.5.0','0.5.1','0.5.2','0.6.0','0.7.0','0.7.3','0.7.4','0.7.5','0.7.6','0.8.0','0.8.1','0.8.2','0.8.4',version].includes(saveFormatVersion)?cloneInitialStation():cloneLegacyStation();

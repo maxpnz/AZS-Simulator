@@ -1,0 +1,21 @@
+.audio-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .75rem;
+  margin-top: .75rem;
+}
+.audio-setting output {
+  color: var(--warm, #ffd68b);
+  font-variant-numeric: tabular-nums;
+}
+.audio-settings .audio-setting input[type=range] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--green, #39ff65);
+}

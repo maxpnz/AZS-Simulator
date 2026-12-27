@@ -182,5 +182,5 @@ export function StationCanvas({ stationName,resetCameraVersion,pumps, stocks, jo
     };
   }, [engine]);
 
-  return <div className="station-canvas" ref={hostRef} aria-label="Объектная карта АЗС" role="img"/>;
+  return <div className="station-canvas" ref={hostRef} aria-label="Территория АЗС" role="img"/>;
 }

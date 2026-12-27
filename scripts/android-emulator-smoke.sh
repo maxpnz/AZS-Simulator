@@ -17,6 +17,9 @@ on_exit() {
 }
 trap on_exit EXIT
 adb wait-for-device
+if [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REF_NAME:-}" == v0.9.3 ]]; then
+  bash scripts/android-upgrade-smoke.sh
+fi
 adb install -r "$apk"
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c

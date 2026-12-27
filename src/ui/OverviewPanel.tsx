@@ -23,10 +23,10 @@ export function OverviewPanel({state,onClose,onBack}:Props) {
         <div><strong>{stats.purchases}</strong><span>купило топливо</span></div><div><strong>{stats.leftQueue}</strong><span>уехало из очереди</span></div><div><strong>{queueIds.length}</strong><span>сейчас в очереди</span></div>
       </div></section>
       <section className="overview-section"><h3>Продажи</h3><div className="overview-grid">
-        <div><strong>{stats.unserved}</strong><span>не обслужено</span></div><div><strong>{stats.visited?Math.round(stats.purchases/stats.visited*100):0}%</strong><span>конверсия в топливо</span></div><div><strong>{Math.round(stats.soldMl/1000)} л</strong><span>продано</span></div>
+        <div><strong>{stats.unserved}</strong><span>не обслужено</span></div><div><strong>{stats.visited?Math.round(stats.purchases/stats.visited*100):0}%</strong><span>доля заправившихся</span></div><div><strong>{Math.round(stats.soldMl/1000)} л</strong><span>продано</span></div>
       </div></section>
     </div>
-    <p className="overview-note">Трафик и заезды считаются отдельно. Для старых сохранений дневная статистика начинается после обновления.</p>
+    <p className="overview-note">Для старых сохранений статистика по дням доступна только с момента обновления.</p>
     <div className="overview-total"><span>Выручка</span><strong>{money(stats.revenueKopeks)}</strong></div>
     <div className="overview-total"><span>Себестоимость проданного топлива</span><strong>{money(stats.costKopeks)}</strong></div>
     <div className="overview-total"><span>Валовая прибыль</span><strong>{money(stats.revenueKopeks-stats.costKopeks)}</strong></div>
@@ -41,7 +41,7 @@ export function OverviewPanel({state,onClose,onBack}:Props) {
     <div className="overview-total"><span>Оплаченное топливо в пути</span><strong>{money(inTransit)}</strong></div>
     <div className="overview-total"><span>Стоимость топлива в резервуарах</span><strong>{money(Object.values(expenses?.stockValueKopeks??{}).reduce((sum,value)=>sum+value,0))}</strong></div>
     <div className="overview-total"><span>Строительство и модернизация</span><strong>{money(expenses?.capitalKopeks??0)}</strong></div>
-    <p>Себестоимость рассчитывается по средней стоимости запаса каждого сорта. Результат не включает налоги, зарплаты и амортизацию. Старые закупки и стройка до миграции не восстанавливаются задним числом.</p>
+    <p>Себестоимость рассчитывается по средней стоимости запаса каждого сорта. Результат не включает налоги, зарплаты и амортизацию. Закупки и стройка из старых сохранений могут не отображаться в отчёте.</p>
     <h3>Остатки</h3>
     <div className="overview-fuels">{station.tanks.map((tank)=><span key={tank.id}>{station.fuels[tank.fuel].name}: {Math.round(tank.stockMl/1000)} из {tank.capacityMl/1000} л</span>)}</div>
     <h3>Последние продажи</h3>

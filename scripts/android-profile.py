@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare a release candidate with v0.8.4 on the same Android emulator."""
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -131,6 +132,8 @@ def profile(label: str, apk: Path, tutorial: bool) -> dict:
 
 
 def main() -> None:
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise SystemExit("This destructive profile may run only on the dedicated GitHub Actions emulator.")
     adb("wait-for-device")
     adb("shell", "wm", "size", "1280x720")
     adb("shell", "wm", "density", "240")
@@ -142,7 +145,8 @@ def main() -> None:
     assert CANDIDATE.stat().st_size > 1_000_000
     try:
         baseline = profile("v0.8.4", BASELINE, tutorial=False)
-        candidate = profile("v0.9.1", CANDIDATE, tutorial=True)
+        version = json.loads(Path("package.json").read_text())["version"]
+        candidate = profile(f"v{version}", CANDIDATE, tutorial=True)
         (OUT / "comparison.json").write_text(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False, indent=2))
         print(json.dumps({"candidate": candidate, "baseline": baseline}, ensure_ascii=False))
     finally:
